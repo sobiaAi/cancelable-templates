@@ -1,0 +1,24 @@
+# biometric data and anything derived from it
+data/
+cache/
+app/cache/
+results/
+downloads/
+archive.zip
+*.npz
+*.zip
+*.tif
+*.jpg
+
+# personal / local
+dataset requests/
+report/
+third_party/
+/.*/
+*.pptx
+*.pdf
+*.md
+!README.md
+__pycache__/
+
+!docs/*.jpg

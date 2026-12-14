@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cancelable Biometric Templates for Accident Victim Identification</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link rel="icon" href="{{ url_for('static', filename='logo.svg') }}">
+</head>
+<body>
+<div class="frame">
+
+<aside class="rail">
+  <img class="logo" src="{{ url_for('static', filename='logo.svg') }}" alt="logo">
+  <button class="ri active" data-view="identify" title="Identify">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/></svg><span>Identify</span></button>
+  <button class="ri" data-view="breach" title="Hack test">
+    <svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="M12 8v5M12 16v.5"/></svg><span>Hack test</span></button>
+  <button class="ri" data-view="system" title="Servers">
+    <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="6" rx="1.5"/><rect x="4" y="15" width="16" height="6" rx="1.5"/><path d="M8 6h.01M8 18h.01"/></svg><span>Servers</span></button>
+  <div class="rail-foot"><i class="pulse"></i></div>
+</aside>
+
+<div class="stage">
+  <canvas id="globe"></canvas>
+
+  <header class="top">
+    <div class="pill">In database: <b id="pPeople">100 people</b></div>
+    <div class="pill">Re-scrambled: <b id="pPeriod">0 times</b></div>
+    <div class="pill" id="pServers">Servers: <b>3 / 3 online</b></div>
+  </header>
+
+  <section class="title">
+    <h1 class="long">Cancelable Biometric Templates for Accident Victim Identification</h1>
+    <p class="intro">An unconscious accident victim can't tell anyone who they are. This system identifies them from their eye or fingerprint, while the database stores <b>no real fingerprints or irises</b>, only scrambled codes split across three servers.</p>
+  </section>
+
+  <!-- ===================================================== IDENTIFY -->
+  <section class="view active" id="view-identify">
+    <div class="guide">
+      <div class="panel step">
+        <div class="sh"><i>1</i><div><h3>Choose who arrives</h3><p>Pick someone who is in the database, or someone who isn't.</p></div></div>
+        <div class="seg">
+          <button class="sg active" id="pickKnown">Someone in the database</button>
+          <button class="sg" id="pickUnknown">Someone not in it</button>
+        </div>
+        <div class="scan-row">
+          <figure class="sb" id="irisBox">
+            <img id="irisImg" alt="eye scan">
+            <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
+            <svg viewBox="0 0 100 100" class="ret"><circle cx="50" cy="50" r="42"/><circle cx="50" cy="50" r="33" class="d"/></svg>
+            <div class="sweep"></div>
+            <figcaption>Eye scan</figcaption>
+          </figure>
+          <figure class="sb" id="fingerBox">
+            <img id="fingerImg" alt="fingerprint scan">
+            <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
+            <div class="line"></div>
+            <figcaption>Fingerprint</figcaption>
+          </figure>
+        </div>
+        <div class="toggles">
+          <label class="sw"><input type="checkbox" id="useIris" checked><span></span>Use eye</label>
+          <label class="sw"><input type="checkbox" id="useFinger" checked><span></span>Use fingerprint</label>
+        </div>
+        <p class="hint">Turn one off to pretend that part is injured.</p>
+        <p class="hint dim">Sample images from public research datasets, not real users.</p>
+      </div>
+
+      <div class="panel step result" id="resultCard">
+        <div class="sh"><i>2</i><div><h3>Search the database</h3><p>The system compares the scan with all 100 people. The servers never see a real fingerprint or eye.</p></div></div>
+        <button class="go" id="identifyBtn"><span>Search for this person</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+
+        <div class="empty" id="emptyState">
+          <svg viewBox="0 0 48 48"><circle cx="21" cy="21" r="13"/><path d="M31 31l10 10"/></svg>
+          <p>The answer will appear here.</p>
+        </div>
+
+        <div class="answer" id="answer" hidden>
+          <div class="sh"><i>3</i><div><h3>Answer</h3></div></div>
+          <div class="dec">
+            <div>
+              <h2 id="decision">—</h2>
+              <p class="strength" id="strength">—</p>
+              <p id="decisionSub"></p>
+            </div>
+            <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="rb"/><circle cx="60" cy="60" r="52" class="rf" id="gaugeFg"/></svg><b id="gaugeVal">–</b><small>match</small></div>
+          </div>
+          <div class="chart">
+            <p class="cap">Each bar is one person in the database. A bar above the <span class="thr">dashed line</span> is a confident match.</p>
+            <div class="spikes" id="spikes"></div>
+          </div>
+
+          <details class="more">
+            <summary>How this search worked</summary>
+            <ol class="flow" id="flow">
+              <li><b>Scan turned into a scrambled code</b><span>using a secret key only the key box holds</span></li>
+              <li><b>Asked the servers</b><span id="srvUsed">each one holds a random-looking piece</span></li>
+              <li><b>Key box combined two answers</b><span>any 2 of the 3 servers are enough</span></li>
+              <li><b>Decision</b><span>only a name or “not found” ever leaves the key box</span></li>
+            </ol>
+            <div class="facts">
+              <div><small>Total time</small><b id="kMs">—</b><em>ms</em></div>
+              <div><small>Servers used</small><b id="kSrv">—</b></div>
+              <div><small>Traits used</small><b id="resTraits">—</b></div>
+            </div>
+            <p class="cap">Closest people</p>
+            <div class="cands" id="cands"></div>
+            <div class="steps" id="stepTimes"></div>
+          </details>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== BREACH -->
+  <section class="view" id="view-breach">
+    <p class="lead">What if a hacker steals the database? Try it in three steps, in order.</p>
+    <div class="drill">
+      <div class="panel step st" id="s1">
+        <div class="sh"><i>1</i><div><h3>A hacker steals one server</h3><p>Pick a server to steal and see what the hacker actually gets.</p></div></div>
+        <div class="seg" id="stealBtns"></div>
+        <div class="empty sm" id="stealEmpty"><p>Nothing stolen yet.</p></div>
+        <div id="stealView" hidden>
+          <p class="cap">What the hacker sees: random numbers, shown as colours</p>
+          <canvas id="noise" width="480" height="120"></canvas>
+          <div class="kv" id="stealOut"></div>
+          <div class="hist" id="hist" hidden></div>
+        </div>
+      </div>
+      <div class="panel step st locked" id="s2">
+        <div class="sh"><i>2</i><div><h3>Make the stolen copy worthless</h3><p>One click re-scrambles every stored piece. Nobody has to be scanned again.</p></div></div>
+        <button class="go" id="refreshBtn"><span>Re-scramble all pieces</span><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+        <div id="refreshView" hidden>
+          <p class="cap">Stored pieces after re-scrambling (they all changed)</p>
+          <div class="share-grid" id="shareGrid"></div>
+          <div class="kv" id="refreshOut"></div>
+        </div>
+      </div>
+      <div class="panel step st locked" id="s3">
+        <div class="sh"><i>3</i><div><h3>The hacker breaks into a second server</h3><p>Can they fit their old stolen copy together with a new one?</p></div></div>
+        <div class="seg" id="combineBtns"></div>
+        <div class="verdict" id="combineOut"><small>Pick a different server to break into.</small></div>
+        <p class="note">Tip: try this step before step 2 too. Two pieces stolen at the same moment do fit together (they reveal the scrambled codes, still not an eye or fingerprint). That's why the system re-scrambles every night.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== SYSTEM -->
+  <section class="view" id="view-system">
+    <div class="sys">
+      <div class="panel">
+        <div class="sh"><div><h3>The three servers</h3><p>Each one stores a random-looking piece of every code. Turn one off and search still works. Turn two off and search stops.</p></div></div>
+        <div class="servers" id="servers"></div>
+      </div>
+      <div class="panel">
+        <div class="sh"><div><h3>What just happened</h3><p>Every search, theft and re-scramble, newest first.</p></div></div>
+        <ul class="log" id="log"></ul>
+      </div>
+      <div class="panel wide">
+        <div class="sh"><div><h3>How accurate it is</h3><p>Tested on public datasets: 2,614 eye images (CASIA-Iris-Interval) and 800 fingerprints (FVC2004). The highlighted row is what this system uses. Protection costs a little accuracy, and the fingerprint model is the weaker trait.</p></div></div>
+        <table class="tbl">
+          <thead><tr><th></th><th>Equal error rate</th><th>Missed at 1-in-10,000 false alarms</th><th>Right person ranked first</th><th>Separation (d′)</th></tr></thead>
+          <tbody>
+            <tr><td>Eye, unprotected (for comparison)</td><td>≈0%</td><td>0%</td><td>100%</td><td>9.78</td></tr>
+            <tr><td>Eye, protected, 512-bit code</td><td>0.46%</td><td>1.94%</td><td>99.92%</td><td>5.08</td></tr>
+            <tr class="hl"><td>Eye, protected, 1024-bit code, split across servers</td><td>0.18%</td><td>0.42%</td><td>99.96%</td><td>5.92</td></tr>
+            <tr><td>Fingerprint, unprotected (DeepPrint model)</td><td>4.3%</td><td>61%</td><td>95.4%</td><td>3.57</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer>Final-year project, Dept. of CSE, MJCET · probe images are public dataset samples, never a user's own scan</footer>
+</div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
