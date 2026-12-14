@@ -1,61 +1,58 @@
 # Cancelable Biometric Templates for Accident Victim Identification
 
-Fingerprint + iris, with protected templates.
+Final-year project, Dept. of CSE, MJCET (Osmania University).
 
-An unconscious accident victim can't give a name, a card or a PIN, so they have to be identified from their body: fingerprint and iris. That needs a database of everyone's biometrics, and a leaked fingerprint can't be changed like a password.
+If someone is brought in unconscious after an accident, they can't say who they are, so the only way to identify them is from their body (fingerprint, iris). But that means keeping a database of everyone's biometrics, and if that database leaks you can't just reset a fingerprint like a password.
 
-This system identifies a person from a fingerprint and/or iris image while storing nothing a thief can use:
+This project tries to fix that. The database never stores the actual fingerprint or iris data:
 
-1. **Keyed BioHash.** Each trait becomes a 1024-bit code under a secret root key that stays inside the key box. The code can't be turned back into an image.
-2. **Shamir 2-of-3 shares.** Each code is split across three servers. A single server holds uniformly random numbers. Any two servers can score a search, and the key box combines their answers into the exact distance.
-3. **Share refresh.** One click changes every stored number in about 20 ms. Search results stay identical, nobody is rescanned, and stolen shares from an older period no longer combine with anything.
-4. **Fusion.** Iris and fingerprint scores are fused, so an injured hand or eye doesn't stop identification.
+- Each fingerprint/iris is turned into a 1024-bit BioHash code using a secret key.
+- Each code is split into 3 Shamir shares (2-of-3) and stored on 3 different servers. One server on its own only has random-looking numbers.
+- To search, 2 servers score their shares and the results are combined to get the exact match score.
+- If a server is stolen, the shares can be refreshed. Every stored number changes, search still gives the same results, nobody needs to be rescanned, and the stolen copy no longer works with the new shares.
+- Iris and fingerprint scores are combined, so if one of them is injured the other can still be used.
 
-## The web app
+## Results so far
 
-![Breach drill](docs/breach-drill.jpg)
-
-- **Identify:** pick a scan of an enrolled person or of someone never enrolled, mark a trait as damaged, and watch the search run through the three servers to a decision: an ID or "not enrolled".
-- **Breach drill:** steal a server and see random numbers, refresh every share, then break into a second server and see that the two copies don't combine.
-- **System:** take servers offline (two of three still work, one alone is refused), read the key box's event log, and see the measured accuracy.
-
-Every number on screen comes from the real computation, not an animation script.
-
-## Measured results
-
-| Template | EER | FNMR @ FMR 0.01% | Rank-1 |
+| | EER | FNMR at FMR 0.01% | Rank-1 |
 |---|---|---|---|
-| Iris, unprotected (open-iris) | ≈0% | 0% | 100% |
+| Iris, unprotected (open-iris) | ~0% | 0% | 100% |
 | Iris, BioHash 1024 on shares | 0.18% | 0.42% | 99.96% |
 | Fingerprint, unprotected (DeepPrint) | 4.3% | 61% | 95.4% |
 
-CASIA-Iris-Interval (2,614 images, 394 eyes) and FVC2004 DB1_A (800 prints). Scores on shares equal plain BioHash scores exactly. A stolen share matches the true code bits 50.0% of the time, which is a coin toss.
+Iris: CASIA-Iris-Interval (2,614 images). Fingerprint: FVC2004 DB1_A (800 prints). Scores computed on the shares are exactly the same as plain BioHash scores. Guessing code bits from one stolen server is right about 50% of the time, i.e. no better than chance. The fingerprint side is still weak and needs work.
 
-## Run it
+## Demo app
 
-Datasets and extracted templates are **not** in this repository: they are biometric data, and CASIA's licence forbids redistribution.
+A Flask web app with three pages:
+- **Identify**: pick a test scan (someone enrolled or not enrolled), optionally switch off the eye or fingerprint, and search.
+- **Hack test**: steal a server, refresh the shares, then try combining the stolen copy with a second server.
+- **Servers**: turn servers on/off (search works with any 2 of 3) and see the log and accuracy table.
 
-```bash
+## Running it
+
+The datasets and extracted templates are not included (biometric data, and the CASIA licence doesn't allow sharing it).
+
+```
 pip install -r requirements.txt
-# 1. extract iris codes    -> cache/interval/templates/   (src/iris_extract.py, open-iris)
-# 2. extract finger embeddings -> cache/finger/fvc2004_db1a_v1/ (src/finger_embed.py, DeepPrint)
-python app/precompute.py      # builds app/cache/demo.npz
-python app/app.py             # http://127.0.0.1:5000
+python src/iris_extract.py      # iris codes -> cache/interval/templates/
+python src/finger_embed.py      # fingerprint embeddings -> cache/finger/
+python app/precompute.py        # builds app/cache/demo.npz
+python app/app.py               # open http://127.0.0.1:5000
 ```
 
-## Layout
+## Files
 
-| Path | What |
-|---|---|
-| `app/` | Flask web app: `core.py` (servers, key box, fusion), `app.py` (routes), UI in `templates/` and `static/` |
-| `src/biohash.py` | keyed BioHash (SHAKE-256 key expansion, sign random projection) |
-| `src/shares.py` | Shamir 2-of-3 shares, scoring on shares, refresh, invalid-answer detection |
-| `src/iris_*.py`, `src/finger_*.py` | feature extraction and evaluation |
-| `tests/` | unit tests |
-| `experiments/` | attack simulations (linking, multi-server theft) |
+- `app/` – web app (`core.py` has the servers, matching and fusion; `app.py` has the routes)
+- `src/biohash.py` – BioHash
+- `src/shares.py` – Shamir shares, matching on shares, refresh
+- `src/iris_*.py`, `src/finger_*.py` – feature extraction and evaluation
+- `tests/` – unit tests
+- `experiments/` – attack simulations
 
-## Status
+## To do
 
-Rough build for the mid-year review. Next semester: separate share-server processes over HTTPS, a hardware-backed key box, NFIQ 2 / iris-mask quality weights for fusion, damaged-probe tests and an inversion attack test.
-
-Final-year project, Department of CSE, MJCET (Osmania University).
+- Run the three servers as separate services over HTTPS
+- Proper key storage (SoftHSM)
+- Quality-based weighting for fusion (NFIQ 2, iris mask)
+- Tests with damaged scans and an inversion attack test
